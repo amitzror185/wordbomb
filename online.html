@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Word Bomb – אונליין</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;900&display=swap">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="online/online.css">
+</head>
+<body>
+<div class="sky" aria-hidden="true"></div>
+<div id="net" class="net" role="status">מתחברים לשרת…</div>
+
+<main id="app">
+  <section id="screen-home" class="screen active">
+    <h1 dir="ltr">Word <span>Bomb</span></h1>
+    <p class="lead">דו־קרב אונליין לשני שחקנים</p>
+    <label class="field">השם שלך
+      <input id="name" type="text" maxlength="14" autocomplete="nickname">
+    </label>
+    <button id="btn-create" class="btn">צור חדר חדש</button>
+    <form id="join-form" class="join">
+      <input id="code" type="text" inputmode="numeric" maxlength="6" placeholder="קוד חדר" dir="ltr" autocomplete="off" aria-label="קוד חדר">
+      <button class="btn alt" type="submit">הצטרף</button>
+    </form>
+    <p id="home-error" class="feedback bad" aria-live="polite"></p>
+    <a class="back" href="./">חזרה למשחק היחיד</a>
+  </section>
+
+  <section id="screen-lobby" class="screen">
+    <p class="muted">קוד החדר</p>
+    <div id="room-code" class="room-code" dir="ltr"></div>
+    <button id="btn-copy" class="btn alt">העתק קישור לחבר</button>
+    <p id="invite" class="invite" dir="ltr"></p>
+    <ul id="lobby-players" class="lobby-players"></ul>
+    <button id="btn-ready" class="btn">אני מוכן</button>
+    <p class="muted">המשחק יתחיל כששניכם מוכנים</p>
+    <button class="link btn-home">חזרה למסך הראשי</button>
+  </section>
+
+  <section id="screen-match" class="screen">
+    <div class="duel">
+      <div class="side" id="side0"></div>
+      <div class="side" id="side1"></div>
+    </div>
+    <div id="turn-banner" class="turn-banner" aria-live="polite"></div>
+    <div class="task">כתבו <b id="m-type"></b> <span>רק מהאותיות הפעילות</span></div>
+    <div id="board" class="board" aria-label="לוח אותיות"></div>
+    <ol id="history" class="history" aria-label="היסטוריית מילים"></ol>
+    <p id="m-feedback" class="feedback" aria-live="polite"></p>
+    <form id="m-form" autocomplete="off">
+      <input id="m-word" type="text" lang="he" dir="rtl" maxlength="20" autocomplete="off" autocorrect="off"
+             autocapitalize="off" spellcheck="false" enterkeyhint="send" aria-label="מילה">
+      <button id="m-send" class="btn" type="submit">שלח</button>
+    </form>
+  </section>
+
+  <section id="screen-over" class="screen">
+    <div class="boom" aria-hidden="true">💥</div>
+    <h2 id="over-title"></h2>
+    <div class="scores">
+      <div class="win"><span>המנצח 🏆</span><b id="over-winner"></b></div>
+      <div class="lose"><span>המפסיד</span><b id="over-loser"></b></div>
+    </div>
+    <p id="over-detail" class="muted"></p>
+    <button id="btn-rematch" class="btn">משחק חוזר</button>
+    <p id="rematch-note" class="muted"></p>
+    <button class="link btn-home">חזרה למסך הראשי</button>
+  </section>
+</main>
+<script src="online/client.js"></script>
+</body>
+</html>

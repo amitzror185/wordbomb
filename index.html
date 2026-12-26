@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Word Bomb</title>
+<meta name="claude:search" content="Word Bomb is a single-player Hebrew word game with a space theme. Type three words that match the task on the bomb before the timer runs out, then fly on to the next planet.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;900&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="sky" aria-hidden="true"></div>
+
+<main id="app">
+  <section id="screen-start" class="screen active">
+    <div class="deco-planet p1" aria-hidden="true"></div>
+    <div class="deco-planet p2" aria-hidden="true"></div>
+    <svg class="ship ship-big" aria-hidden="true"><use href="#ship"/></svg>
+    <h1 dir="ltr">Word <span>Bomb</span></h1>
+    <p class="lead">כתבו שלוש מילים לפני שהפצצה מתפוצצת, וטוסו לכוכב הבא.</p>
+    <button id="btn-start" class="btn" disabled>טוען מילון…</button>
+    <a id="online-link" class="btn" href="online.html" style="text-decoration:none" hidden>משחק אונליין לשניים</a>
+    <p id="start-best" class="muted"></p>
+    <label id="ai-option" class="ai-option" hidden>
+      <input type="checkbox" id="ai-toggle">
+      <span>בדיקת גיבוי עם Claude למילים שלא במילון <small>(משתמש במכסה שלך)</small></span>
+    </label>
+    <p class="credit">מילון: <a href="http://hspell.ivrix.org.il/" target="_blank" rel="noopener">Hspell</a> · AGPL-3.0</p>
+  </section>
+
+  <section id="screen-game" class="screen">
+    <div id="planet" class="planet" aria-hidden="true"></div>
+    <header class="hud">
+      <div class="chip">שלב <b id="hud-level">1</b></div>
+      <div class="chip planet-name" id="hud-planet"></div>
+      <div class="chip">⭐ <b id="hud-stars">0</b></div>
+    </header>
+
+    <div class="bomb-area">
+      <svg class="ship ship-small" aria-hidden="true"><use href="#ship"/></svg>
+      <div id="timer" class="timer" role="timer">60</div>
+      <div id="bomb" class="bomb">
+        <div class="fuse" aria-hidden="true"><i></i></div>
+        <div class="body">
+          <div id="task-type" class="task-type"></div>
+          <div id="task-rule" class="task-rule"></div>
+        </div>
+      </div>
+      <div class="timebar" aria-hidden="true"><i id="timebar"></i></div>
+    </div>
+
+    <div class="answers">
+      <ol id="slots" class="slots"><li></li><li></li><li></li></ol>
+      <div id="count" class="count">0/3</div>
+      <p id="feedback" class="feedback" aria-live="polite"></p>
+      <form id="form" autocomplete="off">
+        <input id="word" type="text" lang="he" dir="rtl" placeholder="הקלידו מילה…" maxlength="20"
+               autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" aria-label="מילה">
+        <button id="btn-send" class="btn" type="submit">שלח</button>
+      </form>
+    </div>
+  </section>
+
+  <section id="screen-won" class="screen">
+    <div class="badge" aria-hidden="true">✓</div>
+    <h2>הפצצה נוטרלה!</h2>
+    <p class="muted" id="won-sub"></p>
+    <ul id="won-words" class="won-words"></ul>
+    <button id="btn-next" class="btn">המשך לכוכב הבא</button>
+  </section>
+
+  <section id="screen-lost" class="screen">
+    <div class="boom" aria-hidden="true">💥</div>
+    <h2>הפצצה התפוצצה!</h2>
+    <p class="muted" id="lost-task"></p>
+    <div class="scores">
+      <div><b id="lost-stars">0</b><span>כוכבים שהושלמו</span></div>
+      <div><b id="lost-best">0</b><span>השיא שלך</span></div>
+    </div>
+    <p id="new-best" class="new-best" hidden>שיא חדש!</p>
+    <button id="btn-retry" class="btn">נסה שוב</button>
+  </section>
+</main>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="ship" viewBox="0 0 120 80">
+    <path d="M8 40 30 28v24z" fill="#ffb02e"/><path d="M14 40 30 33v14z" fill="#fff1a8"/>
+    <path d="M42 30 34 10l30 16zM42 50l-8 20 30-16z" fill="#ff5d8f"/>
+    <path d="M28 40c8-22 56-24 86 0-30 24-78 22-86 0z" fill="#eef2ff"/>
+    <circle cx="78" cy="40" r="11" fill="#3ad6ff" stroke="#5b4bd6" stroke-width="4"/>
+    <circle cx="52" cy="40" r="5" fill="#8d7bff"/>
+  </symbol>
+</svg>
+
+<script src="js/data/words.js"></script>
+<script src="js/supplement.js"></script>
+<script src="js/checker.js"></script>
+<script src="js/tasks.js"></script>
+<script src="js/game.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/ui.js"></script>
+<script>
+  // the online button appears only when the page is served by the game server
+  if (location.protocol.startsWith('http')) {
+    fetch('health').then((r) => r.text()).then((t) => { if (t === 'wordbomb-ok') document.getElementById('online-link').hidden = false; }).catch(() => {});
+  }
+</script>
+</body>
+</html>
