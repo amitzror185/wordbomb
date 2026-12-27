@@ -29,11 +29,14 @@
   </section>
 
   <section id="screen-game" class="screen">
-    <div id="planet" class="planet" aria-hidden="true"></div>
+    <div class="planet-wrap" aria-hidden="true"><div id="planet" class="planet"></div></div>
     <header class="hud">
       <div class="chip">שלב <b id="hud-level">1</b></div>
       <div class="chip planet-name" id="hud-planet"></div>
       <div class="chip">⭐ <b id="hud-stars">0</b></div>
+      <button id="btn-exit" class="exit" type="button" aria-label="יציאה לתפריט הראשי" title="יציאה">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
     </header>
 
     <div class="bomb-area">
@@ -43,15 +46,17 @@
         <div class="fuse" aria-hidden="true"><i></i></div>
         <div class="body">
           <div id="task-type" class="task-type"></div>
-          <div id="task-rule" class="task-rule"></div>
+          <div id="task-rule" class="task-rule">רק מהאותיות הפעילות</div>
         </div>
       </div>
       <div class="timebar" aria-hidden="true"><i id="timebar"></i></div>
     </div>
 
     <div class="answers">
+      <div id="board" class="board" aria-label="לוח אותיות"></div>
       <ol id="slots" class="slots"><li></li><li></li><li></li></ol>
       <div id="count" class="count">0/3</div>
+      <p id="prep" class="prep" aria-live="polite" hidden></p>
       <p id="feedback" class="feedback" aria-live="polite"></p>
       <form id="form" autocomplete="off">
         <input id="word" type="text" lang="he" dir="rtl" placeholder="הקלידו מילה…" maxlength="20"
@@ -59,14 +64,6 @@
         <button id="btn-send" class="btn" type="submit">שלח</button>
       </form>
     </div>
-  </section>
-
-  <section id="screen-won" class="screen">
-    <div class="badge" aria-hidden="true">✓</div>
-    <h2>הפצצה נוטרלה!</h2>
-    <p class="muted" id="won-sub"></p>
-    <ul id="won-words" class="won-words"></ul>
-    <button id="btn-next" class="btn">המשך לכוכב הבא</button>
   </section>
 
   <section id="screen-lost" class="screen">
@@ -79,6 +76,7 @@
     </div>
     <p id="new-best" class="new-best" hidden>שיא חדש!</p>
     <button id="btn-retry" class="btn">נסה שוב</button>
+    <button id="btn-menu" class="btn alt">חזרה לתפריט הראשי</button>
   </section>
 </main>
 
@@ -95,6 +93,7 @@
 <script src="js/data/words.js"></script>
 <script src="js/supplement.js"></script>
 <script src="js/checker.js"></script>
+<script src="js/board.js"></script>
 <script src="js/tasks.js"></script>
 <script src="js/game.js"></script>
 <script src="js/ai.js"></script>

@@ -18,7 +18,7 @@ const LOBBY_SEAT_MS = 2 * 60 * 1000;
 // only these files are public
 const FILES = [
   'index.html', 'online.html', 'style.css', 'online/online.css', 'online/client.js', 'LICENSE.txt',
-  'js/data/words.js', 'js/supplement.js', 'js/checker.js', 'js/tasks.js', 'js/game.js', 'js/ai.js', 'js/ui.js',
+  'js/data/words.js', 'js/supplement.js', 'js/checker.js', 'js/board.js', 'js/tasks.js', 'js/game.js', 'js/ai.js', 'js/ui.js',
 ];
 const MIME = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.txt': 'text/plain' };
 
@@ -39,15 +39,16 @@ function broadcast(entry, event) {
   entry.sockets.forEach((ws, i) => send(ws, { t: 'state', state: entry.room.view(i), event }));
 }
 
-/** One timer per room, aimed at the current deadline. The server alone decides when a bomb explodes. */
+/** One timer per room. The server alone decides when a bomb explodes and when a countdown ends. */
 function schedule(entry) {
   clearTimeout(entry.timer);
-  const { room } = entry;
-  if (room.status !== 'playing') return;
+  const at = entry.room.nextAlarm();
+  if (at === null) return;
   entry.timer = setTimeout(() => {
-    if (room.checkTime()) broadcast(entry, { kind: 'boom' });
+    const kind = entry.room.checkTime();
+    if (kind) update(entry, { kind });
     else schedule(entry);
-  }, Math.max(20, room.deadline + 400 - Date.now()));
+  }, Math.max(20, at - Date.now()));
 }
 
 function update(entry, event) {
@@ -137,7 +138,7 @@ const handlers = {
     if (res.ok) update(entry, { kind: 'word', player: i, word: res.word });
     else {
       send(ws, { t: 'rejected', ...res });
-      if (res.code === 'over') update(entry);
+      if (res.code === 'over' || res.event) update(entry, res.event && { kind: res.event });
     }
   },
   leave(ws) {

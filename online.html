@@ -60,8 +60,8 @@
     <div class="boom" aria-hidden="true">💥</div>
     <h2 id="over-title"></h2>
     <div class="scores">
-      <div class="win"><span>המנצח 🏆</span><b id="over-winner"></b></div>
-      <div class="lose"><span>המפסיד</span><b id="over-loser"></b></div>
+      <div class="win"><span>המנצח 🏆</span><b id="over-winner"></b><span id="over-winner-hearts" class="hearts" dir="ltr"></span></div>
+      <div class="lose"><span>המפסיד</span><b id="over-loser"></b><span id="over-loser-hearts" class="hearts" dir="ltr"></span></div>
     </div>
     <p id="over-detail" class="muted"></p>
     <button id="btn-rematch" class="btn">משחק חוזר</button>
@@ -69,6 +69,10 @@
     <button class="link btn-home">חזרה למסך הראשי</button>
   </section>
 </main>
+<div id="countdown" class="countdown" role="alert" hidden>
+  <p id="countdown-text"></p>
+  <b id="countdown-num">3</b>
+</div>
 <script src="online/client.js"></script>
 </body>
 </html>

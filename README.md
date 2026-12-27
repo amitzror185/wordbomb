@@ -5,7 +5,8 @@ Open `index.html` in a modern browser. No build step and no server needed.
 | File | What it holds |
 |---|---|
 | `js/game.js` | game rules, timer, levels (no DOM) |
-| `js/tasks.js` | task bank, difficulty tiers, seconds per level |
+| `js/tasks.js` | task types per tier, seconds per level (50, -3 per level, floor 15) |
+| `js/board.js` | letter board generator, shared with online mode |
 | `js/checker.js` | word checking and letter rules (no DOM) |
 | `js/supplement.js` | hand-added words |
 | `js/data/words.js` | generated dictionary (do not edit) |
@@ -30,8 +31,8 @@ Needs the game server; opening `index.html` as a file gives single player only.
 | File | What it holds |
 |---|---|
 | `server/server.js` | web server, WebSocket rooms, the authoritative timers |
-| `server/room.js` | turn and match rules (`START_SECONDS`, `MIN_SECONDS`) |
-| `server/board.js` | letter board generator (`BOARD_SIZE`, `MIN_ANSWERS`) |
+| `server/room.js` | turns, hearts, countdown (`START_SECONDS`, `MIN_SECONDS`, `LIVES`, `COUNTDOWN_MS`) |
+| `server/board.js` | loads `js/board.js` (`BOARD_SIZE`, `MIN_ANSWERS`) |
 | `server/words.js` | loads the same checker and dictionary as single player |
 | `online.html`, `online/` | online screens |
 

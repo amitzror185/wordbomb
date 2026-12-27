@@ -58,6 +58,8 @@ h2 { font-size: 2.2rem; font-weight: 900; }
 .btn:disabled { filter: grayscale(.7); cursor: wait; }
 :focus-visible { outline: 3px solid #3ad6ff; outline-offset: 2px; }
 
+.btn.alt { background: linear-gradient(#b9adff, #8d7bff); box-shadow: 0 5px 0 #4b3bb8; color: #130f38; }
+
 .deco-planet { position: absolute !important; border-radius: 50%; }
 .p1 { width: 150px; height: 150px; top: 4%; left: -50px; background: radial-gradient(circle at 35% 30%, #ff9ecb, #b0388f 60%, #4a1152); }
 .p2 { width: 90px; height: 90px; bottom: 8%; right: -20px; background: radial-gradient(circle at 35% 30%, #9ef7e4, #1f9d9a 60%, #0b3b52); }
@@ -67,7 +69,11 @@ h2 { font-size: 2.2rem; font-weight: 900; }
 .ship-big { width: 160px; height: 106px; }
 
 /* ---------- game screen ---------- */
-#screen-game { overflow: visible; justify-content: space-between; gap: 6px; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); }
+/* the planet is clipped by its own full-screen layer, so it can never make the page scrollable */
+.planet-wrap { position: fixed !important; inset: 0; overflow: hidden; pointer-events: none; }
+#screen-game.active { animation-name: fade-only; }
+@keyframes fade-only { from { opacity: 0; } }
+#screen-game { justify-content: space-between; gap: 6px; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); }
 .planet {
   --c1: #7cf2b0; --c2: #178a78; --c3: #07333f;
   position: absolute !important; z-index: 0; width: 900px; height: 900px; border-radius: 50%;
@@ -84,7 +90,7 @@ h2 { font-size: 2.2rem; font-weight: 900; }
 .chip { background: #ffffff17; border: 1px solid #ffffff26; border-radius: 999px; padding: 6px 14px; white-space: nowrap; }
 .planet-name { font-size: .85rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
 
-.bomb-area { --size: min(78vw, 36vh, 340px); display: flex; flex-direction: column; align-items: center; gap: 6px; z-index: 1; width: 100%; }
+.bomb-area { --size: min(70vw, 30vh, 300px); display: flex; flex-direction: column; align-items: center; gap: 6px; z-index: 1; width: 100%; }
 .ship-small { position: absolute; width: 74px; height: 50px; right: 0; top: 4px; }
 .timer { font-size: clamp(2rem, 6vh, 3rem); font-weight: 900; font-variant-numeric: tabular-nums; line-height: 1; color: var(--accent); }
 .timer.danger { color: var(--bad); animation: pulse .5s infinite alternate; }
@@ -123,10 +129,17 @@ h2 { font-size: 2.2rem; font-weight: 900; }
 .shake { animation: shake .3s; }
 @keyframes shake { 25% { transform: translateX(7px); } 75% { transform: translateX(-7px); } }
 
+.board { width: 100%; max-width: 440px; display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); gap: 4px; }
+.board span { aspect-ratio: 4 / 5; display: grid; place-items: center; border-radius: 7px; font-weight: 700; font-size: clamp(.95rem, 4.6vw, 1.3rem); }
+.board .on { background: linear-gradient(#fff, #dcd8ff); color: #17133a; box-shadow: 0 3px 0 #8d7bff; }
+.board .blocked { background: #0b0a22cc; color: #ffffff40; text-decoration: line-through; }
+.exit { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; cursor: pointer; color: var(--ink); background: #ff6b8133; border: 2px solid var(--bad); }
+.exit svg { width: 22px; height: 22px; }
+.prep { font-weight: 900; font-size: 1.15rem; color: var(--accent); line-height: 1.2; }
+#word[readonly] { background: #ffffff30; color: var(--ink); border-color: #ffffff30; }
+#word[readonly]::placeholder { color: var(--muted); }
+
 /* ---------- result screens ---------- */
-.badge { width: 110px; height: 110px; border-radius: 50%; display: grid; place-items: center; font-size: 4rem; font-weight: 900; background: radial-gradient(circle at 35% 30%, #a8ffd6, #1aa76e); color: #05321f; }
-.won-words { list-style: none; display: flex; flex-direction: column; gap: 8px; width: min(100%, 300px); }
-.won-words li { border: 2px solid var(--good); background: #12503c99; border-radius: 12px; padding: 8px; font-size: 1.3rem; font-weight: 700; }
 #screen-lost { background: radial-gradient(circle at 50% 30%, #ff5d2e55, transparent 60%); }
 .boom { font-size: 6rem; animation: boom .5s ease; }
 @keyframes boom { from { transform: scale(.2); } 60% { transform: scale(1.3); } }
@@ -137,7 +150,11 @@ h2 { font-size: 2.2rem; font-weight: 900; }
 
 /* short screens (phone keyboard open, landscape) */
 @media (max-height: 520px) {
-  .bomb-area { --size: min(60vw, 30vh); gap: 2px; }
+  .bomb-area { --size: min(50vw, 24vh); gap: 2px; }
+  .board span { aspect-ratio: 1; }
+  .fuse { display: none; }
+  .task-rule { display: none; }
+  .timebar { display: none; }
   .timer { font-size: 1.6rem; }
   .slots li { height: 32px; }
   .count { display: none; }

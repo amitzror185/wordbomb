@@ -4,7 +4,7 @@ const { checker } = require('../server/words');
 
 (async () => {
   await checker.load();
-  const { Room, turnSeconds, GRACE_MS } = require('../server/room');
+  const { Room, turnSeconds, GRACE_MS, COUNTDOWN_MS } = require('../server/room');
   const board = require('../server/board');
 
   assert.deepStrictEqual([1, 2, 3, 5, 19, 21, 99].map(turnSeconds), [30, 30, 29, 28, 21, 20, 20]);
@@ -14,8 +14,8 @@ const { checker } = require('../server/words');
   let worst = Infinity, previous = null;
   for (let i = 0; i < 300; i++) {
     const b = board.makeBoard(previous);
-    assert(b.type !== previous);
-    previous = b.type;
+    assert(!previous || (b.type !== previous.type && b.board.join() !== previous.board.join()));
+    previous = b;
     worst = Math.min(worst, b.answers);
     assert.strictEqual(b.board.length, 12);
   }
@@ -48,14 +48,44 @@ const { checker } = require('../server/words');
   assert.strictEqual(room.submit(b, 'כלב', 2).code, 'used');
   assert.strictEqual(room.submit(b, 'כלבים', 2).code, 'family');
   assert(room.submit(b, 'חתול', 2).ok);
-  now += 29000 + GRACE_MS;
-  assert.strictEqual(room.submit(a, 'שולחן', 3).code, 'over', 'late word is refused even before the timer fires');
-  assert.deepStrictEqual(room.result, { loser: a, winner: b, reason: 'time', turns: 2 });
+  // a lost heart: new task and board, 3s countdown, same player opens the new round
+  const before = { type: room.type, board: room.board.join() };
+  now += 30000 + GRACE_MS;
+  assert.strictEqual(room.submit(a, 'שולחן', 3).event, 'boom', 'a late word is refused');
+  assert.strictEqual(room.status, 'countdown');
+  assert.strictEqual(room.players[a].lives, 2);
+  assert.strictEqual(room.turn, a);
+  assert(room.type !== before.type && room.board.join() !== before.board);
+  assert.deepStrictEqual(room.view(0).board, room.view(1).board);
+  assert.strictEqual(room.submit(a, 'שולחן', room.turnNo).code, 'wait');
+  room.setReady(b, true);
+  assert.strictEqual(room.status, 'countdown');
+  now += 2999;
+  assert.strictEqual(room.checkTime(), false);
+  now += 1;
+  assert.strictEqual(room.checkTime(), 'round');
+  assert.strictEqual(room.turn, a);
+  assert.strictEqual(room.remaining(), room.duration, 'full clock after the countdown');
+  assert.strictEqual(room.history.length, 2, 'used words stay used');
+
+  for (const lives of [1, 0]) {
+    now += room.duration + GRACE_MS;
+    assert.strictEqual(room.checkTime(), 'boom');
+    assert.strictEqual(room.players[a].lives, lives);
+    if (lives) {
+      now += COUNTDOWN_MS;
+      room.checkTime();
+    }
+  }
+  assert.strictEqual(room.status, 'over');
+  assert.deepStrictEqual(room.result, { loser: a, winner: b, reason: 'hearts', turns: 2 });
+  assert.strictEqual(room.players[b].lives, 3);
   assert(!JSON.stringify(room.view(0)).includes('tb'), 'no tokens in views');
   room.setReady(a, true);
   room.setReady(b, true);
   assert.strictEqual(room.status, 'playing');
   assert.strictEqual(room.history.length, 0);
+  assert.deepStrictEqual(room.players.map((p) => p.lives), [3, 3]);
   assert.strictEqual(room.turn, b, 'the opener alternates');
   room.leave(b);
   assert.strictEqual(room.result.reason, 'left');

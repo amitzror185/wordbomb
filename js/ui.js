@@ -48,11 +48,18 @@
     $('hud-level').textContent = s.level;
     $('hud-stars').textContent = s.stars;
     $('task-type').textContent = s.task.typeName;
-    $('task-rule').textContent = s.task.ruleText;
+    $('board').replaceChildren(...WB.board.LETTERS.map((l) => {
+      const key = document.createElement('span');
+      key.className = s.task.board.includes(l) ? 'on' : 'blocked';
+      key.textContent = l;
+      return key;
+    }));
     $('word').value = '';
     pending.clear();
-    feedback('');
+    if (s.status === 'ready') feedback(`הפצצה נוטרלה! ✓ ${s.cleared.join(', ')}`, 'good');
+    else feedback('');
     renderSlots();
+    renderPhase();
     show('game');
     renderTimer();
     $('word').focus();
@@ -60,46 +67,65 @@
     loop = setInterval(update, 100);
   }
 
+  /** During the 2 seconds before a new clock starts, typing is locked. */
+  function renderPhase() {
+    const ready = game.state.status === 'ready';
+    $('word').readOnly = ready;
+    $('btn-send').disabled = ready;
+    $('word').placeholder = ready ? 'קוראים את המשימה…' : 'הקלידו מילה…';
+    $('prep').hidden = !ready;
+  }
+
   function renderTimer() {
     const ms = game.remaining();
     const sec = Math.ceil(ms / 1000);
     $('timer').textContent = sec;
-    $('timer').classList.toggle('danger', sec <= 10);
+    $('timer').classList.toggle('danger', sec <= 10 && game.state.status === 'playing');
     $('timebar').style.transform = `scaleX(${ms / game.state.duration})`;
+    if (game.state.status === 'ready') $('prep').textContent = `מתחילים בעוד ${Math.ceil(game.prepRemaining() / 1000)}…`;
   }
 
   function update() {
-    if (game.state.status !== 'playing') return;
+    const before = game.state.status;
+    if (before !== 'playing' && before !== 'ready') return;
+    const boom = game.tick();
+    if (before === 'ready' && game.state.status === 'playing') {
+      feedback('');
+      renderPhase();
+    }
     renderTimer();
-    if (game.tick()) endLevel();
+    if (boom) endLevel();
   }
 
   function endLevel() {
     clearInterval(loop);
     const s = game.state;
     $('word').blur();
-    if (s.status === 'won') {
-      $('won-sub').textContent = `כוכב מספר ${s.stars} הושלם`;
-      $('won-words').replaceChildren(...s.answers.map((a) => {
-        const li = document.createElement('li');
-        li.textContent = a.word;
-        return li;
-      }));
-      show('won');
-      $('btn-next').focus({ preventScroll: true });
-    } else {
-      $('lost-task').textContent = `המשימה הייתה: ${s.task.typeName} ${s.task.ruleText} (${s.answers.length}/3)`;
-      $('lost-stars').textContent = s.stars;
-      $('lost-best').textContent = s.best;
-      $('new-best').hidden = !s.newBest;
-      show('lost');
-    }
+    $('lost-task').textContent = `המשימה הייתה: ${s.task.typeName} (${s.answers.length}/3)`;
+    $('lost-stars').textContent = s.stars;
+    $('lost-best').textContent = s.best;
+    $('new-best').hidden = !s.newBest;
+    show('lost');
+  }
+
+  function showBest() {
+    $('start-best').textContent = game.state.best ? `השיא שלך: ${game.state.best} כוכבים ⭐` : '';
+  }
+
+  function toMenu() {
+    clearInterval(loop);
+    game.quit();
+    pending.clear();
+    $('word').blur();
+    showBest();
+    show('start');
   }
 
   function afterAccept(word) {
+    // the third word moves the game to the next planet
+    if (game.state.status === 'ready') return renderLevel();
     renderSlots();
     feedback(`"${word}" התקבלה!`, 'good');
-    if (game.state.status === 'won') endLevel();
   }
 
   const MESSAGES = {
@@ -108,7 +134,7 @@
     spaces: () => 'כתבו מילה אחת, בלי רווחים',
     used: (w) => `כבר כתבתם את "${w}"`,
     family: (w) => `"${w}" היא צורה אחרת של מילה שכבר כתבתם`,
-    letters: (w) => `"${w}" לא עומדת בתנאי האותיות`,
+    letters: (w) => `אותיות חסומות: ${WB.checker.blockedLetters(w, game.state.task.board).join(', ')}`,
     unknown: (w) => `"${w}" לא נמצאה במילון`,
     type: (w) => `"${w}" לא מוכרת כ${game.state.task.typeName}`,
   };
@@ -154,7 +180,7 @@
       $('word').value = '';
       afterAccept(res.word);
     } else if (res.code === 'over') endLevel();
-    else if (res.code === 'empty') return;
+    else if (res.code === 'empty' || res.code === 'wait') return;
     else if (res.unclear && aiAvailable && $('ai-toggle').checked) askBackup(res.word);
     else reject(MESSAGES[res.code](res.word));
   });
@@ -181,7 +207,8 @@
 
   $('btn-start').addEventListener('click', startGame);
   $('btn-retry').addEventListener('click', () => { game.start(); renderLevel(); });
-  $('btn-next').addEventListener('click', () => { game.next(); renderLevel(); });
+  $('btn-menu').addEventListener('click', toMenu);
+  $('btn-exit').addEventListener('click', toMenu);
   document.addEventListener('visibilitychange', update);
 
   // follow the visible height, so the on-screen keyboard does not hide the bomb
@@ -194,9 +221,10 @@
     fit();
   }
 
-  if (game.state.best) $('start-best').textContent = `השיא שלך: ${game.state.best} כוכבים ⭐`;
+  showBest();
 
   WB.checker.load().then(() => {
+    WB.board.buildIndex();
     $('btn-start').disabled = false;
     $('btn-start').textContent = 'התחל משחק';
   }).catch(() => {

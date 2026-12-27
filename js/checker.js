@@ -19,6 +19,9 @@
 
   const base = (ch) => FINALS[ch] || ch;
 
+  /** Letters of the word that are not active on the board (final forms count as regular). */
+  const blockedLetters = (word, board) => [...new Set([...word].filter((ch) => ch !== "'" && !board.includes(base(ch))).map(base))];
+
   function add(word, flags, fam) {
     let e = dict.get(word);
     if (!e) dict.set(word, (e = { flags: 0, fams: [] }));
@@ -64,8 +67,9 @@
     parse(await new Response(stream).text(), WB.SUPPLEMENT);
   }
 
-  /** rule: { start?: 'מ', end?: 'ת', same?: true } */
+  /** rule: { board: [active letters] }, or { start?, end?, same? } */
   function fitsLetters(word, rule) {
+    if (rule.board) return !blockedLetters(word, rule.board).length;
     const first = base(word[0]);
     const last = base(word[word.length - 1] === "'" ? word[word.length - 2] : word[word.length - 1]);
     if (rule.start && first !== base(rule.start)) return false;
@@ -112,5 +116,5 @@
     return seen.size;
   }
 
-  WB.checker = { load, parse, check, normalize, fitsLetters, countSolutions, lookup: (w) => dict.get(w), TYPE_FLAG };
+  WB.checker = { load, parse, check, normalize, fitsLetters, countSolutions, lookup: (w) => dict.get(w), forEach: (fn) => dict.forEach(fn), base, blockedLetters, TYPE_FLAG };
 })();

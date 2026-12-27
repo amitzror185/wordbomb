@@ -5,5 +5,6 @@ require('../js/data/words.js');
 require('../js/supplement.js');
 require('../js/checker.js');
 require('../js/tasks.js');
+require('../js/board.js');
 
-module.exports = { checker: globalThis.WB.checker, tasks: globalThis.WB.tasks, dictGz: globalThis.WB.DICT_GZ };
+module.exports = { checker: globalThis.WB.checker, tasks: globalThis.WB.tasks };

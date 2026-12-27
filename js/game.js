@@ -3,6 +3,7 @@
   const WB = (globalThis.WB = globalThis.WB || {});
 
   const WORDS_PER_LEVEL = 3;
+  const PREP_MS = 2000; // time to read the next task before its clock starts
   const BEST_KEY = 'wordbomb.best';
 
   function readBest() {
@@ -22,34 +23,37 @@
 
   function createGame(now = () => performance.now()) {
     const s = {
-      status: 'idle', // idle | playing | won | lost
+      status: 'idle', // idle | ready | playing | lost
       level: 0,
       stars: 0,
       best: readBest(),
       newBest: false,
       task: null,
-      history: [],
       answers: [], // { word, families }
       deadline: 0,
+      readyUntil: 0,
+      cleared: [], // the words that defused the previous bomb
       duration: 0,
       token: 0, // changes every level, so late AI answers are ignored
     };
 
-    function startLevel(level) {
+    function startLevel(level, prep) {
       s.level = level;
-      s.task = WB.tasks.pickTask(level, s.history);
-      s.history.push(s.task);
+      s.task = WB.tasks.pickTask(level, s.task);
       s.answers = [];
       s.duration = WB.tasks.timeForLevel(level) * 1000;
-      s.deadline = now() + s.duration; // the only place the timer is ever set
+      s.readyUntil = now() + prep;
+      s.deadline = s.readyUntil + s.duration; // the only place the timer is ever set
       s.token++;
-      s.status = 'playing';
+      s.status = prep ? 'ready' : 'playing';
     }
 
-    const remaining = () => Math.max(0, s.deadline - now());
+    const remaining = () => (s.status === 'ready' ? s.duration : Math.max(0, s.deadline - now()));
+    const prepRemaining = () => (s.status === 'ready' ? Math.max(0, s.readyUntil - now()) : 0);
 
-    /** Returns true if the bomb has just exploded. */
+    /** Moves time on. Returns true if the bomb has just exploded. */
     function tick() {
+      if (s.status === 'ready' && now() >= s.readyUntil) s.status = 'playing';
       if (s.status !== 'playing' || remaining() > 0) return false;
       s.status = 'lost';
       return true;
@@ -58,18 +62,19 @@
     function accept(word, families) {
       s.answers.push({ word, families });
       if (s.answers.length < WORDS_PER_LEVEL) return;
-      s.status = 'won';
       s.stars++;
       if (s.stars > s.best) {
         s.best = s.stars;
         s.newBest = true;
         writeBest(s.best);
       }
+      s.cleared = s.answers.map((a) => a.word);
+      startLevel(s.level + 1, PREP_MS); // straight on to the next planet
     }
 
     function submit(raw) {
       tick();
-      if (s.status !== 'playing') return { ok: false, code: 'over' };
+      if (s.status !== 'playing') return { ok: false, code: s.status === 'ready' ? 'wait' : 'over' };
       const res = WB.checker.check(raw, s.task, s.answers);
       if (res.ok) accept(res.word, res.families);
       return res;
@@ -87,17 +92,21 @@
     return {
       state: s,
       remaining,
+      prepRemaining,
       tick,
       submit,
       acceptFromBackup,
       start() {
         s.stars = 0;
-        s.history = [];
+        s.task = null;
+        s.cleared = [];
         s.newBest = false;
-        startLevel(1);
+        startLevel(1, 0);
       },
-      next() {
-        if (s.status === 'won') startLevel(s.level + 1);
+      /** Leaves the match: nothing keeps running. */
+      quit() {
+        s.status = 'idle';
+        s.token++;
       },
     };
   }

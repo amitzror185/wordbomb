@@ -4,7 +4,7 @@
   const LETTERS = [...'אבגדהוזחטיכלמנסעפצקרשת'];
   const SESSION = 'wordbomb.online'; // per tab, survives refresh
 
-  let ws, state = null, session = null, deadline = 0, retry = 0, overTimer = 0, sentTurn = 0;
+  let ws, state = null, session = null, deadline = 0, countdownEnd = 0, retry = 0, overTimer = 0, sentTurn = 0;
   let queued = null; // a create/join pressed before the connection was open
 
   const store = {
@@ -41,6 +41,7 @@
     session = null;
     state = null;
     clearTimeout(overTimer);
+    $('countdown').hidden = true;
     store.set('sessionStorage', SESSION, null);
     $('home-error').textContent = error || '';
     history.replaceState(null, '', location.pathname);
@@ -66,6 +67,7 @@
     type: (m) => `"${m.word}" לא מוכרת כ${state.typeName}`,
     turn: () => 'זה לא התור שלך',
     over: () => 'המשחק הסתיים',
+    wait: () => 'רגע, הסיבוב עוד לא התחיל',
   };
 
   function feedback(text, kind) {
@@ -123,14 +125,22 @@
     show('lobby');
   }
 
+  const hearts = (n) => '❤️'.repeat(n) + '🖤'.repeat(3 - n);
+  function heartsNode(n) {
+    const node = el('span', 'hearts', hearts(n));
+    node.dir = 'ltr';
+    node.setAttribute('aria-label', `${n} לבבות`);
+    return node;
+  }
+
   function buildSide(i) {
     const p = state.players[i];
     const side = $('side' + i);
     const mini = el('div', 'mini');
     mini.innerHTML = '<div class="fuse" aria-hidden="true"><i></i></div><div class="body"><div class="clock"></div></div>';
-    side.replaceChildren(el('span', 'who', p.name + (i === state.you ? ' (אתם)' : '')), connectionLabel(p), mini);
+    side.replaceChildren(el('span', 'who', p.name + (i === state.you ? ' (אתם)' : '')), heartsNode(p.lives), connectionLabel(p), mini);
     side.classList.toggle('active', state.status === 'playing' && state.turn === i);
-    side.classList.toggle('boomed', state.status === 'over' && state.result.loser === i && state.result.reason === 'time');
+    side.classList.toggle('boomed', (state.status === 'over' && state.result.reason === 'hearts' && state.result.loser === i) || (state.status === 'countdown' && state.hit === i));
     setClock(i, p.clock);
   }
 
@@ -143,10 +153,11 @@
 
   function renderMatch(event) {
     const playing = state.status === 'playing';
+    const counting = state.status === 'countdown';
     const mine = playing && state.turn === state.you;
     buildSide(0);
     buildSide(1);
-    $('turn-banner').textContent = !playing ? 'בום!' : mine ? 'התור שלך!' : `התור של ${state.players[state.turn].name}`;
+    $('turn-banner').textContent = counting ? 'מתכוננים…' : !playing ? 'בום!' : mine ? 'התור שלך!' : `התור של ${state.players[state.turn].name}`;
     $('turn-banner').style.color = `var(--p${state.turn})`;
     $('m-type').textContent = state.typeName;
     $('board').replaceChildren(...LETTERS.map((l) => el('span', state.board.includes(l) ? 'on' : 'blocked', l)));
@@ -157,7 +168,7 @@
     // readOnly rather than disabled, so a phone keeps its keyboard open between turns
     const input = $('m-word');
     input.readOnly = !mine;
-    input.placeholder = mine ? 'הקלידו מילה…' : 'ממתינים ליריב…';
+    input.placeholder = mine ? 'הקלידו מילה…' : counting ? 'מתכוננים…' : 'ממתינים ליריב…';
     $('m-send').disabled = !mine;
 
     if (event?.kind === 'start') { input.value = ''; feedback(''); }
@@ -167,18 +178,28 @@
       feedback(own ? `"${event.word}" התקבלה!` : `${state.players[event.player].name}: "${event.word}"`, 'good');
       if (own) input.value = '';
     }
+    if (counting) {
+      input.value = '';
+      feedback('');
+      const who = state.hit === state.you ? 'איבדתם לב! התור נשאר אצלכם' : `${state.players[state.hit].name} איבד/ה לב. התור נשאר אצלו/ה`;
+      $('countdown-text').textContent = who;
+      tickCountdown();
+    }
+    $('countdown').hidden = !counting;
     show('match');
-    if (mine) input.focus({ preventScroll: true });
+    if (mine || (counting && state.turn === state.you)) input.focus({ preventScroll: true });
   }
 
   function renderOver() {
     const { result, players, you } = state;
     const winner = players[result.winner];
     const loser = players[result.loser];
-    $('over-title').textContent = result.winner === you ? 'ניצחתם!' : 'הפצצה שלכם התפוצצה';
+    $('over-title').textContent = result.winner === you ? 'ניצחתם!' : 'הפסדתם';
     $('over-winner').textContent = winner.name;
     $('over-loser').textContent = loser.name;
-    const why = result.reason === 'left' ? `${loser.name} עזב את המשחק` : `נגמר הזמן של ${loser.name}`;
+    const why = result.reason === 'left' ? `${loser.name} עזב את המשחק` : `ל${loser.name} נגמרו הלבבות`;
+    $('over-winner-hearts').textContent = hearts(winner.lives);
+    $('over-loser-hearts').textContent = hearts(loser.lives);
     $('over-detail').textContent = `${why} · הושלמו ${result.turns} תורות`;
     const other = players[1 - you];
     const me = players[you];
@@ -193,17 +214,24 @@
     state = next;
     deadline = performance.now() + (state.status === 'playing' ? state.players[state.turn].clock : 0);
     if (state.turnNo !== previous?.turnNo) sentTurn = 0;
+    countdownEnd = performance.now() + (state.countdown || 0);
     clearTimeout(overTimer);
+    if (state.status !== 'countdown') $('countdown').hidden = true;
     if (state.status === 'lobby') renderLobby();
-    else if (state.status === 'playing') renderMatch(event);
-    else if (isShown('match') && previous?.status === 'playing') {
+    else if (state.status === 'playing' || state.status === 'countdown') renderMatch(event);
+    else if (isShown('match') && previous && previous.status !== 'over') {
       renderMatch(event); // show the explosion before the result
       $('m-word').blur();
       overTimer = setTimeout(renderOver, 1600);
     } else renderOver();
   }
 
+  function tickCountdown() {
+    $('countdown-num').textContent = Math.max(1, Math.ceil((countdownEnd - performance.now()) / 1000));
+  }
+
   setInterval(() => {
+    if (state?.status === 'countdown') tickCountdown();
     if (state?.status === 'playing') setClock(state.turn, Math.max(0, deadline - performance.now()));
   }, 100);
 
